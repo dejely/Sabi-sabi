@@ -86,8 +86,8 @@ function renderStaticBoards() {
 
   // static public boards for now
   const publicBoards = [
-    { id: 1, name: 'Class Discussions' },
-    { id: 2, name: 'General Topics' }
+    { id: 4, name: 'Class Discussions' },
+    { id: 5, name: 'General Topics' }
   ];
 
   // render personal boards

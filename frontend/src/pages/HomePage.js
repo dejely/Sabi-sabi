@@ -27,6 +27,9 @@ export function renderHomepage() {
         <!-- Temporary link to dashboard -->
         <div style="margin-top: 20px; text-align: center;">
           <a href="#/dashboard" class="temp-link">Go to Dashboard (Temporary)</a>
+          <br>
+          <a href="#/admin" class="temp-link">Go to Admin Dashboard (Temporary)</a>
+        </div>
         </div>
       </main>
     </div>
