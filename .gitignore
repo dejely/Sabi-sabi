@@ -19,9 +19,10 @@ dist-ssr
 .DS_Store
 *.suo
 *.ntvs*
-*.njsproj
+*.njsprojzz
 *.sln
 *.sw?
 
 .env.*.local
 .env.local
+.env
