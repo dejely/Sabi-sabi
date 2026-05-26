@@ -1,52 +1,34 @@
-export function renderLoginPage() {
-  const app = document.getElementById('app');
-  
-  app.innerHTML = `
-    <div class="container">
-      <h1>Login</h1>
-      
-      <form id="login-form">
-        <div>
-          <label for="email">Email:</label>
-          <input type="email" id="email" name="email" required>
-        </div>
+import { login } from "../services/authService.js";
+import { getFormData } from "../utils/html.js";
 
-        <div>
-          <label for="password">Password:</label>
-          <input type="password" id="password" name="password" required>
-        </div>
+export const LoginPage = {
+  async render() {
+    return `
+      <section class="auth-card">
+        <h1>Login</h1>
+        <p>Use seeded users or a newly registered account.</p>
+        <form data-login-form class="compose-card">
+          <label>Email<input name="email" type="email" required value="admin@local.dev" /></label>
+          <label>Password<input name="password" type="password" required value="password123" /></label>
+          <button class="primary-button" type="submit">Login</button>
+          <a href="#/register">Create an account</a>
+          <div data-form-message></div>
+        </form>
+      </section>
+    `;
+  },
+  afterRender(context, page) {
+    page.querySelector("[data-login-form]").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = page.querySelector("[data-form-message]");
 
-        <button type="submit">Login</button>
-      </form>
-
-      <p>Don't have an account? <a href="#/register" class="nav-link">Sign up here</a></p>
-      <p><a href="#/home" class="nav-link">Back to Home</a></p>
-    </div>
-  `;
-
-  // attach event listeners
-  document.getElementById('login-form')?.addEventListener('submit', handleLogin);
-  attachNavLinks();
-}
-
-function handleLogin(e) {
-  e.preventDefault();
-  
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
-  
-  console.log('Login attempt:', { email, password });
-  
-  // TODO: send to backend API later
-  window.location.hash = '#/dashboard';
-}
-
-function attachNavLinks() {
-  document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      const href = e.target.getAttribute('href');
-      window.location.hash = href;
+      try {
+        await login(getFormData(event.currentTarget));
+        window.location.hash = "#/";
+        context.rerender();
+      } catch (error) {
+        message.innerHTML = `<div class="notice is-error">${error.message}</div>`;
+      }
     });
-  });
-}
+  },
+};

@@ -1,68 +1,35 @@
-export function renderRegisterPage() {
-  const app = document.getElementById('app');
-  
-  app.innerHTML = `
-    <div class="container">
-      <h1>Sign Up</h1>
-      
-      <form id="signup-form">
-        <div>
-          <label for="username">Username:</label>
-          <input type="text" id="username" name="username" required>
-        </div>
+import { register } from "../services/authService.js";
+import { getFormData } from "../utils/html.js";
 
-        <div>
-          <label for="email">Email:</label>
-          <input type="email" id="email" name="email" required>
-        </div>
+export const RegisterPage = {
+  async render() {
+    return `
+      <section class="auth-card">
+        <h1>Register</h1>
+        <p>Create a user account for posting boards, notes, and replies.</p>
+        <form data-register-form class="compose-card">
+          <label>Username<input name="username" required minlength="2" /></label>
+          <label>Email<input name="email" type="email" required /></label>
+          <label>Password<input name="password" type="password" required minlength="8" /></label>
+          <button class="primary-button" type="submit">Register</button>
+          <a href="#/login">Already have an account?</a>
+          <div data-form-message></div>
+        </form>
+      </section>
+    `;
+  },
+  afterRender(context, page) {
+    page.querySelector("[data-register-form]").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const message = page.querySelector("[data-form-message]");
 
-        <div>
-          <label for="password">Password:</label>
-          <input type="password" id="password" name="password" required>
-        </div>
-
-        <div>
-          <label for="confirm-password">Confirm Password:</label>
-          <input type="password" id="confirm-password" name="confirm-password" required>
-        </div>
-
-        <button type="submit">Sign Up</button>
-      </form>
-
-      <p>Already have an account? <a href="#/login" class="nav-link">Login here</a></p>
-      <p><a href="#/home" class="nav-link">Back to Home</a></p>
-    </div>
-  `;
-
-  // Attach event listeners
-  document.getElementById('signup-form')?.addEventListener('submit', handleRegister);
-  attachNavLinks();
-}
-
-function handleRegister(e) {
-  e.preventDefault();
-  
-  const username = document.getElementById('username').value;
-  const email = document.getElementById('email').value;
-  const password = document.getElementById('password').value;
-  const confirmPassword = document.getElementById('confirm-password').value;
-  
-  if (password !== confirmPassword) {
-    alert('Passwords do not match!');
-    return;
-  }
-  
-  console.log('Register attempt:', { username, email, password });
-  
-  window.location.hash = '#/dashboard';
-}
-
-function attachNavLinks() {
-  document.querySelectorAll('.nav-link').forEach(link => {
-    link.addEventListener('click', (e) => {
-      e.preventDefault();
-      const href = e.target.getAttribute('href');
-      window.location.hash = href;
+      try {
+        await register(getFormData(event.currentTarget));
+        window.location.hash = "#/";
+        context.rerender();
+      } catch (error) {
+        message.innerHTML = `<div class="notice is-error">${error.message}</div>`;
+      }
     });
-  });
-}
+  },
+};

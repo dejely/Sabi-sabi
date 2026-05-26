@@ -1,40 +1,40 @@
 const boardService = require("./board.service");
 
-async function listPublicBoards(req, res, next) {
-  try {
-    const boards = await boardService.getPublicBoards();
-    res.json({ data: boards });
-  } catch (error) {
-    next(error);
-  }
+async function listPublicBoards(req, res) {
+  const boards = await boardService.getPublicBoards();
+  res.json({ data: boards });
 }
 
-async function getBoard(req, res, next) {
-  try {
-    const board = await boardService.getBoardById(req.params.id);
-
-    if (!board) {
-      res.status(404).json({ message: "Board not found" });
-      return;
-    }
-
-    res.json({ data: board });
-  } catch (error) {
-    next(error);
-  }
+async function getBoard(req, res) {
+  const board = await boardService.getBoardById(req.params.id, req.user);
+  res.json({ data: board });
 }
 
-async function createBoard(req, res, next) {
-  try {
-    const board = await boardService.createBoard(req.body);
-    res.status(201).json({ data: board });
-  } catch (error) {
-    next(error);
-  }
+async function createBoard(req, res) {
+  const board = await boardService.createBoard(req.body, req.user);
+  res.status(201).json({ data: board });
+}
+
+async function updateBoard(req, res) {
+  const board = await boardService.updateBoard(req.params.id, req.body, req.user);
+  res.json({ data: board });
+}
+
+async function deleteBoard(req, res) {
+  await boardService.deleteBoard(req.params.id, req.user);
+  res.status(204).send();
+}
+
+async function listMyBoards(req, res) {
+  const boards = await boardService.getUserBoards(req.user.user_id);
+  res.json({ data: boards });
 }
 
 module.exports = {
   createBoard,
+  deleteBoard,
   getBoard,
+  listMyBoards,
   listPublicBoards,
+  updateBoard,
 };
