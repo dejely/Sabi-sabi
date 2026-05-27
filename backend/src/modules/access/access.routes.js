@@ -25,7 +25,7 @@ router.post(
     },
   }),
   asyncHandler(accessController.grantAccess)
-);
+); /* params are: (request, response, next function (optional)) */
 
 router.patch(
   "/access/:id",

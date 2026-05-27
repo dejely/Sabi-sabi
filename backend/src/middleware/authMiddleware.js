@@ -15,7 +15,7 @@ function getBearerToken(req) {
   return header.slice("Bearer ".length).trim();
 }
 
-async function optionalAuth(req, res, next) {
+async function optionalAuth(req, res, next) { /* checks for tokens, if !tokens just continue*/
   const token = getBearerToken(req);
 
   if (!token) {
