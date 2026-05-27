@@ -16,10 +16,25 @@ pnpm install
 pnpm run dev
 ```
 
+Create and seed the local MySQL database:
+
+```bash
+mysql -u root -p sabi_sabi_db < database/schema.sql
+mysql -u root -p sabi_sabi_db < database/seed.sql/seed.sql
+```
+
+Seeded development accounts use the password `password123`.
+
+- Admin: `admin@local.dev`
+- User: `deasisdejel08@gmail.com`
+- User: `rkaindoy@up.edu.ph`
+- User: `student2@local.dev`
+
 ### Frontend
 ```bash
 cd frontend
 pnpm install
+pnpm run dev
 ```
 
 <!-- MARKDOWN LINKS -->
