@@ -28,7 +28,7 @@ router.post(
     },
   }),
   asyncHandler(boardController.createBoard)
-);
+); /* params are: (request, response, next function (optional)) */
 
 router.patch(
   "/:id",

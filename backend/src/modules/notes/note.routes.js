@@ -7,7 +7,7 @@ const validateRequest = require("../../middleware/validateRequest");
 
 const router = express.Router();
 
-router.get("/notes/public", asyncHandler(noteController.listPublicNotes));
+router.get("/notes/public", asyncHandler(noteController.listPublicNotes)); /* params are: (request, response, next function (optional)) */
 router.get("/notes/me", requireAuth, asyncHandler(noteController.listMyNotes));
 router.get(
   "/boards/:boardId/notes",

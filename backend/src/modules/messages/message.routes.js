@@ -12,11 +12,11 @@ router.get(
   validateRequest({
     query: {
       boardId: { type: "number" },
-      noteId: { type: "number" },
+      noteId: { type: "number" }, 
     },
   }),
-  asyncHandler(messageController.listMessages)
-);
+  asyncHandler(messageController.listMessages) 
+); /* params are: (request, response, next function (optional)) */
 
 router.post(
   "/messages",

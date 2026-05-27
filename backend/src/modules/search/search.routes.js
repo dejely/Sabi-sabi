@@ -5,6 +5,6 @@ const { asyncHandler } = require("../../utils/http");
 
 const router = express.Router();
 
-router.get("/search", asyncHandler(searchController.search));
+router.get("/search", asyncHandler(searchController.search)); /* params are: (request, response, next function (optional)) */
 
 module.exports = router;

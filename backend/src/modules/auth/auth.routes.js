@@ -5,7 +5,7 @@ const { asyncHandler } = require("../../utils/http");
 const { requireAuth } = require("../../middleware/authMiddleware");
 const validateRequest = require("../../middleware/validateRequest");
 
-const router = express.Router();
+const router = express.Router(); /* Router instance */
 
 router.post(
   "/register",
@@ -17,7 +17,7 @@ router.post(
     },
   }),
   asyncHandler(authController.register)
-); /* params are: (request, response, next function (optional)) */
+); /* params are: (path, (request, response, next function (optional))) */
 
 router.post(
   "/login",

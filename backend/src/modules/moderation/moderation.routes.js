@@ -12,7 +12,7 @@ router.get(
   requireAuth,
   requireAdmin,
   asyncHandler(moderationController.getQueue)
-);
+); /* params are: (request, response, next function (optional)) */
 router.patch(
   "/moderation/:type/:id/status",
   requireAuth,

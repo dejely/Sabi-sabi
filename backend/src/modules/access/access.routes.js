@@ -12,7 +12,7 @@ router.get(
   requireAuth,
   validateRequest({ params: { id: { required: true, type: "number" } } }),
   asyncHandler(accessController.listBoardAccess)
-);
+);/* params are: (request, response, next function (optional)) */
 
 router.post(
   "/boards/:id/access",
@@ -25,7 +25,7 @@ router.post(
     },
   }),
   asyncHandler(accessController.grantAccess)
-); /* params are: (request, response, next function (optional)) */
+); 
 
 router.patch(
   "/access/:id",
