@@ -7,7 +7,7 @@ const validateRequest = require("../../middleware/validateRequest");
 
 const router = express.Router();
 
-router.get("/tags", asyncHandler(tagController.listTags));
+router.get("/tags", asyncHandler(tagController.listTags)); /* params are: (request, response, next function (optional)) */
 router.post(
   "/tags",
   requireAuth,

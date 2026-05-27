@@ -17,7 +17,7 @@ router.post(
     },
   }),
   asyncHandler(authController.register)
-);
+); /* params are: (request, response, next function (optional)) */
 
 router.post(
   "/login",
