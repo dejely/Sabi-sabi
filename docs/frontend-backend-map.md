@@ -405,7 +405,7 @@ database/migrations/002_create_boards.sql
 
 ---
 
-## 10. Notes for Sabi-Sabi Stability
+## 10. Notes
 
 - Keep frontend pages thin. Put API calls in `services/`.
 - Keep backend routes thin. Put business logic in `service.js` files.
@@ -420,16 +420,3 @@ database/migrations/002_create_boards.sql
 
 ---
 
-## 11. Minimum Pull Request Checklist
-
-Before merging a feature PR, check:
-
-- [ ] Frontend page/component exists if the feature is user-facing.
-- [ ] Backend route/controller/service exists if the feature needs data.
-- [ ] Database migration exists if the feature needs schema changes.
-- [ ] `.env.example` updated if new environment variables are needed.
-- [ ] README or docs updated.
-- [ ] Manual test steps are written in the PR.
-- [ ] No real secrets or passwords committed.
-- [ ] Anonymous posts do not expose real identity publicly.
-- [ ] Private board access is enforced on the backend, not only on the frontend.
