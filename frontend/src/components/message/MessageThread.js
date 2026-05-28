@@ -1,35 +1,20 @@
-import { escapeHtml, formatDate } from "../../utils/html.js";
+import { MessageForm } from "./MessageForm.js";
+import { MessageItem } from "./MessageItem.js";
+import { escapeHtml } from "../../utils/html.js";
 
-export function MessageThread(note, messages, user) {
+export function MessageThread(note, messages, user, board, replyTarget = null) {
   if (!note) {
     return "";
   }
 
   const comments = messages.length
     ? messages
-        .map(
-          (message) => `
-            <article class="comment ${message.parent_message_id ? "is-reply" : ""}">
-              <strong>${escapeHtml(message.username)} <span>${formatDate(message.date_created)}</span></strong>
-              <p>${escapeHtml(message.content)}</p>
-            </article>
-          `
-        )
+        .map((message) => MessageItem(message, { user, board }))
         .join("")
     : `<div class="comment"><strong>No comments yet</strong><p>Start the thread with a reply.</p></div>`;
 
   const reply = user
-    ? `
-      <form class="thread-reply" data-message-form>
-        <label class="sr-only" for="messageContent">Reply</label>
-        <textarea id="messageContent" name="content" required placeholder="Reply to this note"></textarea>
-        <label class="toggle-row">
-          <span>Anonymous</span>
-          <input name="anonymous" type="checkbox" />
-        </label>
-        <button class="primary-button" type="submit">Reply</button>
-      </form>
-    `
+    ? MessageForm({ parentMessage: replyTarget })
     : `<div class="thread-reply"><a class="primary-button as-link" href="#/login">Login to reply</a></div>`;
 
   return `
@@ -38,6 +23,7 @@ export function MessageThread(note, messages, user) {
         <div>
           <span class="thread-eyebrow">Thread</span>
           <h2>${escapeHtml(note.note_name)}</h2>
+          ${replyTarget ? `<p class="reply-context">Replying to ${escapeHtml(replyTarget.username)}</p>` : ""}
         </div>
       </div>
       <div class="comment-list">${comments}</div>

@@ -16,11 +16,23 @@ const allowedOrigins = new Set(
 allowedOrigins.add("http://localhost:5173");
 allowedOrigins.add("http://127.0.0.1:5173");
 
+function isAllowedOrigin(origin) {
+  if (!origin || allowedOrigins.has("*") || allowedOrigins.has(origin)) {
+    return true;
+  }
+
+  if (process.env.NODE_ENV !== "production") {
+    return /^http:\/\/(localhost|127\.0\.0\.1):\d+$/.test(origin);
+  }
+
+  return false;
+}
+
 /* Use Cross Origin Resource Sharing | Before handling routes, allow Express to read JSON request bodies.*/
 app.use(
   cors({
     origin(origin, callback) {
-      if (!origin || allowedOrigins.has("*") || allowedOrigins.has(origin)) {
+      if (isAllowedOrigin(origin)) {
         callback(null, true);
         return;
       }

@@ -13,6 +13,7 @@ function mapBoard(row) {
     status: row.status,
     date_created: row.date_created,
     date_updated: row.date_updated,
+    current_user_role: row.current_user_role || null,
     tags: row.tags ? row.tags.split(",").filter(Boolean) : [],
     note_count: Number(row.note_count || 0),
     message_count: Number(row.message_count || 0),
@@ -55,7 +56,8 @@ async function attachTags(boardId, tags = []) {
   }
 }
 
-async function queryBoards(whereClause, params = []) {
+async function queryBoards(whereClause, params = [], options = {}) {
+  const currentUserId = options.currentUserId || null;
   const [rows] = await db.execute(
     `
       SELECT
@@ -68,11 +70,15 @@ async function queryBoards(whereClause, params = []) {
         b.status,
         b.date_created,
         b.date_updated,
+        current_access.role AS current_user_role,
         GROUP_CONCAT(DISTINCT t.tag_name ORDER BY t.tag_name SEPARATOR ',') AS tags,
         COUNT(DISTINCT n.note_id) AS note_count,
         COUNT(DISTINCT m.message_id) AS message_count
       FROM board b
       JOIN users u ON u.user_id = b.user_id
+      LEFT JOIN access current_access
+        ON current_access.board_id = b.board_id
+        AND current_access.user_id = ?
       LEFT JOIN board_tag bt ON bt.board_id = b.board_id
       LEFT JOIN tag t ON t.tag_id = bt.tag_id
       LEFT JOIN note n ON n.board_id = b.board_id AND n.status != 'removed'
@@ -87,22 +93,27 @@ async function queryBoards(whereClause, params = []) {
         b.visibility,
         b.status,
         b.date_created,
-        b.date_updated
+        b.date_updated,
+        current_access.role
       ORDER BY b.date_created DESC
     `,
-    params
+    [currentUserId, ...params]
   );
 
   return rows.map(mapBoard);
 }
 
-async function getPublicBoards() {
-  return queryBoards("WHERE b.visibility = 'public' AND b.status = 'opened'");
+async function getPublicBoards(user) {
+  return queryBoards("WHERE b.visibility = 'public' AND b.status = 'opened'", [], {
+    currentUserId: user?.user_id,
+  });
 }
 
 async function getBoardById(boardId, user) {
   await accessService.requireBoardView(boardId, user);
-  const boards = await queryBoards("WHERE b.board_id = ?", [boardId]);
+  const boards = await queryBoards("WHERE b.board_id = ?", [boardId], {
+    currentUserId: user?.user_id,
+  });
   return boards[0] || null;
 }
 
@@ -116,7 +127,8 @@ async function getUserBoards(userId) {
           WHERE user_id = ?
         )
     `,
-    [userId, userId]
+    [userId, userId],
+    { currentUserId: userId }
   );
 }
 
@@ -151,7 +163,7 @@ async function createBoard(boardData, user) {
 }
 
 async function updateBoard(boardId, boardData, user) {
-  await accessService.requireBoardManage(boardId, user);
+  await accessService.requireBoardEdit(boardId, user);
 
   const {
     title,

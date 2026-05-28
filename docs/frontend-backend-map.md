@@ -72,12 +72,12 @@ Sabi-sabi/
 | Public home feed | `frontend/src/pages/HomePage.js` | `backend/src/modules/boards/`, `backend/src/modules/notes/` | `GET /api/boards/public`, `GET /api/notes/public` | `board`, `note` | Lets guests browse public boards and notes. |
 | User dashboard | `frontend/src/pages/DashboardPage.js` | `backend/src/modules/users/`, `boards/`, `notes/` | `GET /api/users/me/boards`, `GET /api/users/me/notes` | `users`, `board`, `note` | Shows the logged-in user's own content. |
 | Board management | `frontend/src/pages/BoardPage.js`, `components/board/*` | `backend/src/modules/boards/` | `GET /api/boards/:id`, `POST /api/boards`, `PATCH /api/boards/:id`, `DELETE /api/boards/:id` | `board`, `access`, `board_tag` | Create, view, edit, delete, or soft-remove boards. |
-| Note management | `frontend/src/pages/NotePage.js`, `components/note/*` | `backend/src/modules/notes/` | `GET /api/notes/:id`, `POST /api/boards/:boardId/notes`, `PATCH /api/notes/:id`, `DELETE /api/notes/:id` | `note`, `board` | Create and manage notes under boards. |
-| Threaded messages | `frontend/src/components/message/*` | `backend/src/modules/messages/` | `GET /api/messages?boardId=`, `GET /api/messages?noteId=`, `POST /api/messages`, `PATCH /api/messages/:id`, `DELETE /api/messages/:id` | `message` | Supports comments and nested replies using `parent_message_id`. |
-| Anonymous posting | `frontend/src/components/message/AnonymousToggle.js`, note/message forms | `backend/src/modules/messages/`, `backend/src/modules/notes/` | Same note/message create routes | `message`, `note`, `users` | Hides public identity but keeps internal user ID for moderation. |
-| Tags | `frontend/src/components/board/TagSelector.js` | `backend/src/modules/tags/` | `GET /api/tags`, `POST /api/tags`, `POST /api/boards/:id/tags` | `tag`, `board_tag` | Adds searchable tags to boards. |
-| Search and filters | `frontend/src/pages/SearchPage.js`, `components/search/*` | `backend/src/modules/search/` | `GET /api/search?q=&tag=&date=&sort=` | `board`, `note`, `message`, `tag`, `board_tag` | Searches by keyword, tag, date posted, recent activity, or content similarity. |
-| Access control | `frontend/src/components/access/*` | `backend/src/modules/access/`, `middleware/roleMiddleware.js` | `GET /api/boards/:id/access`, `POST /api/boards/:id/access`, `PATCH /api/access/:id`, `DELETE /api/access/:id` | `access`, `users`, `board` | Manages owner/editor/viewer permissions on private boards. |
+| Note management | `frontend/src/pages/NotePage.js`, `components/note/NoteForm.js` | `backend/src/modules/notes/` | `GET /api/notes/:id`, `POST /api/boards/:boardId/notes`, `PATCH /api/notes/:id`, `DELETE /api/notes/:id` | `note`, `board` | Create and manage notes under boards. |
+| Threaded messages | `frontend/src/components/message/MessageThread.js`, `MessageItem.js`, `MessageForm.js` | `backend/src/modules/messages/` | `GET /api/messages?boardId=`, `GET /api/messages?noteId=`, `POST /api/messages`, `PATCH /api/messages/:id`, `DELETE /api/messages/:id` | `message` | Supports comments and nested replies using `parent_message_id`. |
+| Anonymous posting | `frontend/src/components/note/NoteForm.js`, `frontend/src/components/message/MessageForm.js` | `backend/src/modules/messages/`, `backend/src/modules/notes/` | Same note/message create routes | `message`, `note`, `users` | Hides public identity but keeps internal user ID for moderation. |
+| Tags | `frontend/src/components/board/TagSelector.js` | `backend/src/modules/tags/` | `GET /api/tags`, `POST /api/tags`, `POST /api/boards/:id/tags` | `tag`, `board_tag` | Adds searchable tags to boards and links tag chips to filtered search. |
+| Search and filters | `frontend/src/pages/SearchPage.js`, `components/search/SearchBar.js`, `components/search/FilterPanel.js` | `backend/src/modules/search/` | `GET /api/search?q=&tag=&date=&sort=` | `board`, `note`, `message`, `tag`, `board_tag` | Searches by keyword, tag, date posted, recent activity, or content similarity. |
+| Access control | `frontend/src/components/access/AccessManager.js` | `backend/src/modules/access/`, `middleware/roleMiddleware.js` | `GET /api/boards/:id/access`, `POST /api/boards/:id/access`, `PATCH /api/access/:id`, `DELETE /api/access/:id` | `access`, `users`, `board` | Manages owner/editor/viewer permissions on private boards. |
 | Moderation | `frontend/src/pages/AdminPage.js`, `components/moderation/*` | `backend/src/modules/moderation/` | `GET /api/moderation/queue`, `PATCH /api/moderation/:type/:id/status` | `board`, `note`, `message` | Admin review, approve, close, remove, and restore content. |
 | Error handling | `frontend/src/components/ui/ErrorMessage.js` | `backend/src/middleware/errorHandler.js` | All routes | N/A | Shows graceful errors for failed requests. |
 | Loading states | `frontend/src/components/ui/LoadingSpinner.js` | N/A | N/A | N/A | Shows user feedback while fetching API data. |
@@ -98,28 +98,26 @@ frontend/src/
 │   ├── board/
 │   │   ├── BoardCard.js
 │   │   ├── BoardForm.js
-│   │   ├── BoardVisibilityBadge.js
 │   │   └── TagSelector.js
 │   ├── note/
-│   │   ├── NoteCard.js
 │   │   └── NoteForm.js
 │   ├── message/
 │   │   ├── MessageThread.js
 │   │   ├── MessageItem.js
-│   │   ├── MessageForm.js
-│   │   └── AnonymousToggle.js
+│   │   └── MessageForm.js
+│   ├── access/
+│   │   └── AccessManager.js
 │   ├── search/
 │   │   ├── SearchBar.js
 │   │   └── FilterPanel.js
 │   ├── moderation/
-│   │   ├── ModerationQueue.js
-│   │   └── StatusActionButtons.js
+│   │   └── ModerationQueue.js
 │   └── ui/
 │       ├── Button.js
 │       ├── Input.js
 │       ├── Modal.js
 │       ├── LoadingSpinner.js
-│       └── ErrorMessage.js
+│       └── Status.js
 ├── pages/
 │   ├── HomePage.js
 │   ├── LoginPage.js
@@ -157,6 +155,13 @@ frontend/src/
 | `components/` | Reusable UI parts used by pages. |
 | `components/ui/` | Generic UI components like buttons, inputs, modals, loaders. |
 | `styles/` | Shared CSS files. |
+
+### Current frontend implementation notes
+
+- `BoardPage.js` intentionally reuses `HomePage.js`; board-specific behavior comes from `#/boards/:id`.
+- `HomePage.js` owns the board workspace and imports reusable `BoardForm`, `NoteForm`, `MessageThread`, `MessageItem`, `MessageForm`, `TagSelector`, and `AccessManager` components.
+- `NotePage.js` supports direct note links, while board note selection still uses `#/boards/:id?note=:noteId`.
+- `FilterPanel.js` implements the tag, date, and sort controls for search.
 
 ---
 
@@ -419,4 +424,3 @@ database/migrations/002_create_boards.sql
 - Add indexes for search-heavy fields such as dates, tags, status, and visibility.
 
 ---
-

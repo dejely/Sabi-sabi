@@ -6,12 +6,14 @@ import { BoardPage } from "./pages/BoardPage.js";
 import { DashboardPage } from "./pages/DashboardPage.js";
 import { HomePage } from "./pages/HomePage.js";
 import { LoginPage } from "./pages/LoginPage.js";
+import { NotePage } from "./pages/NotePage.js";
 import { RegisterPage } from "./pages/RegisterPage.js";
 import { SearchPage } from "./pages/SearchPage.js";
 
 const routes = [
   { match: (path) => path === "/" || path === "", page: HomePage },
   { match: (path) => path.startsWith("/boards/"), page: BoardPage },
+  { match: (path) => path.startsWith("/notes/"), page: NotePage },
   { match: (path) => path === "/dashboard", page: DashboardPage },
   { match: (path) => path === "/search", page: SearchPage },
   { match: (path) => path === "/admin", page: AdminPage },
@@ -25,11 +27,22 @@ function getPath() {
   return window.location.hash.replace(/^#/, "") || "/";
 }
 
+function getRouteLocation() {
+  const fullPath = getPath();
+  const [path, queryString = ""] = fullPath.split("?");
+
+  return {
+    fullPath,
+    path: path || "/",
+    query: new URLSearchParams(queryString),
+  };
+}
+
 export async function renderRoute() {
-  const path = getPath();
+  const routeLocation = getRouteLocation();
   const user = getCurrentUser();
-  const route = routes.find((candidate) => candidate.match(path)) || routes[0];
-  const context = { path, user, rerender: renderRoute };
+  const route = routes.find((candidate) => candidate.match(routeLocation.path)) || routes[0];
+  const context = { ...routeLocation, user, rerender: renderRoute };
   const content = await route.page.render(context);
 
   root.innerHTML = `

@@ -1,7 +1,7 @@
 const boardService = require("./board.service");
 
 async function listPublicBoards(req, res) {
-  const boards = await boardService.getPublicBoards();
+  const boards = await boardService.getPublicBoards(req.user);
   res.json({ data: boards });
 }
 
