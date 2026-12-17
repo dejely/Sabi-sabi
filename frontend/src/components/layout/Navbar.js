@@ -1,31 +1,33 @@
 import { escapeHtml } from "../../utils/html.js";
+import { isAdmin } from "../../utils/permissions.js";
+import { Icon } from "../ui/Icon.js";
 
-export function Navbar(user) {
-  const username = user ? escapeHtml(user.username) : "Guest";
-  const authAction = user
-    ? `<button class="nav-item" type="button" data-action="logout"><span class="nav-icon">X</span> Logout</button>`
-    : `<a class="nav-item" href="#/login"><span class="nav-icon">L</span> Login</a>`;
+export function Navbar(user, path) {
+  const links = [
+    ["home", "Home", "/"],
+    ["dashboard", "Dashboard", "/dashboard"],
+    ["search", "Search", "/search"],
+  ];
+  if (isAdmin(user)) links.push(["admin", "Moderation", "/admin"]);
+  if (!user) links.push(["login", "Log in", "/login"]);
 
+  const active = /^\/(boards|notes)\//.test(path) ? "/" : path;
   return `
-    <aside class="sidebar" aria-label="Main navigation">
-      <div class="brand">
-        <div class="brand-mark" aria-hidden="true">S</div>
+    <aside class="sidebar">
+      <a class="brand" href="#/">
+        <span class="brand-mark" aria-hidden="true">S</span>
         <div>
           <p class="brand-title">Sabi-sabi</p>
-          <p class="brand-subtitle">${username}</p>
+          <p class="brand-subtitle">${escapeHtml(user?.username ?? "Guest")}</p>
         </div>
-      </div>
-      <nav class="nav-list">
-        <a class="nav-item" href="#/"><span class="nav-icon">#</span> Home</a>
-        <a class="nav-item" href="#/dashboard"><span class="nav-icon">D</span> Dashboard</a>
-        <a class="nav-item" href="#/search"><span class="nav-icon">?</span> Search</a>
-        <a class="nav-item" href="#/admin"><span class="nav-icon">M</span> Moderation</a>
-        ${authAction}
+      </a>
+      <nav class="nav-list" aria-label="Main navigation">
+        ${links.map(([icon, label, url]) => `
+          <a class="nav-item" href="#${url}" ${active === url ? 'aria-current="page"' : ""}>
+            ${Icon(icon)} ${label}
+          </a>`).join("")}
+        ${user ? `<button class="nav-item" type="button" data-action="logout">${Icon("logout")} Log out</button>` : ""}
       </nav>
-      <section class="sidebar-card" aria-labelledby="dev-logins-title">
-        <h2 id="dev-logins-title">Dev logins</h2>
-        <p>Admin: admin@local.dev<br />Users share password: password123</p>
-      </section>
     </aside>
   `;
 }

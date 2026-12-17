@@ -5,14 +5,14 @@ export const LoginPage = {
   async render() {
     return `
       <section class="auth-card">
-        <h1>Login</h1>
-        <p>Use seeded users or a newly registered account.</p>
+        <h1>Log in</h1>
+        <p>Log in to pin notes and join conversations.</p>
         <form data-login-form class="compose-card">
-          <label>Email<input name="email" type="email" required value="admin@local.dev" /></label>
-          <label>Password<input name="password" type="password" required value="password123" /></label>
-          <button class="primary-button" type="submit">Login</button>
+          <label>Email<input name="email" type="email" required autocomplete="username" placeholder="you@example.com" /></label>
+          <label>Password<input name="password" type="password" required autocomplete="current-password" /></label>
+          <button class="primary-button" type="submit">Log in</button>
           <a href="#/register">Create an account</a>
-          <div data-form-message></div>
+          <div data-form-message role="alert"></div>
         </form>
       </section>
     `;
@@ -25,9 +25,9 @@ export const LoginPage = {
       try {
         await login(getFormData(event.currentTarget));
         window.location.hash = "#/";
-        context.rerender();
       } catch (error) {
-        message.innerHTML = `<div class="notice is-error">${error.message}</div>`;
+        message.className = "notice is-error";
+        message.textContent = error.message;
       }
     });
   },

@@ -11,7 +11,7 @@ export function BoardCard(board, selectedId) {
       <a class="board-card-link" href="${boardUrl(board.board_id)}" data-board-id="${board.board_id}">
         <strong>${escapeHtml(board.title)}</strong>
         <p>${escapeHtml(board.content || "No description yet.")}</p>
-        <span>${escapeHtml(board.visibility)} - ${escapeHtml(board.status)} - ${formatDate(board.date_created)}</span>
+        <span class="board-meta">${escapeHtml(board.visibility)} · ${escapeHtml(board.status)} · ${formatDate(board.date_created)}</span>
       </a>
       <div class="note-footer">${tags}</div>
     </article>
