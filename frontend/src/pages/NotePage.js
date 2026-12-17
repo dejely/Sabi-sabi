@@ -1,10 +1,9 @@
-import { MessageThread } from "../components/message/MessageThread.js";
+import { bindThread, MessageThread } from "../components/message/MessageThread.js";
 import { boardService } from "../services/boardService.js";
 import { messageService } from "../services/messageService.js";
 import { noteService } from "../services/noteService.js";
-import { boardUrl, escapeHtml, getFormData } from "../utils/html.js";
+import { boardUrl, escapeHtml } from "../utils/html.js";
 
-let noteData = { note: null, board: null, messages: [], error: "" };
 
 function getNoteId(path) {
   const match = path.match(/^\/notes\/(\d+)/);
@@ -21,12 +20,12 @@ export const NotePage = {
         boardService.getBoard(note.board_id),
         messageService.getMessages({ noteId }),
       ]);
-      noteData = { note, board, messages, error: "" };
+      context.data = { note, board, messages, error: "" };
     } catch (error) {
-      noteData = { note: null, board: null, messages: [], error: error.message };
+      context.data = { note: null, board: null, messages: [], error: error.message };
     }
 
-    const { note, board, messages, error } = noteData;
+    const { note, board, messages, error } = context.data;
 
     if (error) {
       return `<div class="notice is-error">${escapeHtml(error)}</div>`;
@@ -49,16 +48,6 @@ export const NotePage = {
     `;
   },
   afterRender(context, page) {
-    page.querySelector("[data-message-form='create']")?.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const data = getFormData(event.currentTarget);
-      data.note_id = noteData.note.note_id;
-      data.anonymous = Boolean(event.currentTarget.elements.anonymous.checked);
-      if (!data.parent_message_id) {
-        delete data.parent_message_id;
-      }
-      await messageService.createMessage(data);
-      context.rerender();
-    });
+    if (context.data.note) bindThread(page, context.data.messages, context.data.note.note_id, context.rerender);
   },
 };

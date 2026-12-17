@@ -3,7 +3,7 @@ import { BoardCard } from "../components/board/BoardCard.js";
 import { BoardForm } from "../components/board/BoardForm.js";
 import { LiteralBoard } from "../components/board/LiteralBoard.js";
 import { TagChip } from "../components/board/TagSelector.js";
-import { MessageThread } from "../components/message/MessageThread.js";
+import { bindThread, MessageThread } from "../components/message/MessageThread.js";
 import { NoteForm } from "../components/note/NoteForm.js";
 import { ErrorMessage } from "../components/ui/Status.js";
 import { accessService } from "../services/accessService.js";
@@ -14,19 +14,11 @@ import { tagService } from "../services/tagService.js";
 import { boardUrl, escapeHtml, getFormData, parseTags } from "../utils/html.js";
 import { canEditBoard, canEditNote, canManageBoard } from "../utils/permissions.js";
 
-let selectedBoardId = null;
-let selectedNoteId = null;
-let replyTargetId = null;
-let pageData = {
-  boards: [],
-  board: null,
-  notes: [],
-  messages: [],
-  tags: [],
-  access: [],
-  accessError: "",
-  error: "",
-};
+function openNote(boardId, noteId, onCurrent) {
+  const hash = `${boardUrl(boardId)}?note=${encodeURIComponent(noteId)}`;
+  if (window.location.hash === hash) onCurrent();
+  else window.location.hash = hash;
+}
 
 function getRouteBoardId(path) {
   const match = path.match(/^\/boards\/(\d+)/);
@@ -40,6 +32,8 @@ function getQueryNoteId(context) {
 async function loadData(context) {
   const routeBoardId = getRouteBoardId(context.path);
   const queryNoteId = getQueryNoteId(context);
+  let selectedBoardId = null;
+  let selectedNoteId = null;
   let boards = [];
   let tags = [];
   let board = null;
@@ -55,21 +49,16 @@ async function loadData(context) {
       tagService.getTags().catch(() => []),
     ]);
 
-    if (routeBoardId) {
-      selectedBoardId = routeBoardId;
-    } else if (!selectedBoardId) {
-      selectedBoardId = boards[0]?.board_id || null;
+    selectedBoardId = routeBoardId || boards[0]?.board_id || null;
+    if (selectedBoardId) {
+      [board, notes] = await Promise.all([
+        boardService.getBoard(selectedBoardId),
+        noteService.getBoardNotes(selectedBoardId),
+      ]);
     }
 
-    board = selectedBoardId ? await boardService.getBoard(selectedBoardId) : null;
-    notes = selectedBoardId ? await noteService.getBoardNotes(selectedBoardId) : [];
-
-    if (queryNoteId && notes.some((note) => Number(note.note_id) === Number(queryNoteId))) {
-      selectedNoteId = queryNoteId;
-    } else if (!notes.some((note) => Number(note.note_id) === Number(selectedNoteId))) {
-      selectedNoteId = notes[0]?.note_id || null;
-    }
-
+    const requestedNote = notes.find((note) => String(note.note_id) === queryNoteId);
+    selectedNoteId = requestedNote?.note_id ?? notes[0]?.note_id ?? null;
     messages = selectedNoteId ? await messageService.getMessages({ noteId: selectedNoteId }) : [];
 
     if (board && canManageBoard(board, context.user)) {
@@ -85,8 +74,7 @@ async function loadData(context) {
       : loadError.message;
   }
 
-  pageData = { boards, board, notes, messages, tags, access, accessError, error };
-  return context;
+  return { selectedBoardId, selectedNoteId, boards, board, notes, messages, tags, access, accessError, error };
 }
 
 function createBoardPanel(user, tags) {
@@ -95,9 +83,9 @@ function createBoardPanel(user, tags) {
       <section class="panel">
         <div class="panel-header">
           <h2>Create boards</h2>
-          <p>Login to create boards, notes, and threaded replies.</p>
+          <p>Log in to create a board or pin a note.</p>
         </div>
-        <div class="compose-card"><a class="primary-button as-link" href="#/login">Login</a></div>
+        <div class="compose-card"><a class="primary-button as-link" href="#/login">Log in</a></div>
       </section>
     `;
   }
@@ -106,7 +94,7 @@ function createBoardPanel(user, tags) {
     <section class="panel">
       <div class="panel-header">
         <h2>Create board</h2>
-        <p>New boards are stored through the API.</p>
+        <p>Choose who can see your board.</p>
       </div>
       ${BoardForm({ tags })}
     </section>
@@ -122,7 +110,7 @@ function manageBoardPanel(user, board, tags) {
     <section class="panel">
       <div class="panel-header">
         <h2>Manage board</h2>
-        <p>Edit the board fields and replace its tag list.</p>
+        <p>Update details, tags, and visibility.</p>
       </div>
       ${BoardForm({ board, tags, action: "edit" })}
       ${canManageBoard(board, user) ? `
@@ -169,65 +157,67 @@ function manageNotePanel(user, board, note) {
   `;
 }
 
-function renderBoardContent(context, selectedNote, replyTarget) {
-  const { board, notes, messages } = pageData;
+function renderBoardContent(context, selectedNote) {
+  const { board, notes, messages } = context.data;
 
   if (!board) {
-    return `<section class="panel"><div class="notice">Select a board to load its notes.</div></section>`;
+    return `<section class="panel"><div class="notice">Choose a public board or create one to get started.</div></section>`;
   }
 
   return `
     <section class="board-wrap">
       <div class="board-header">
         <div>
-          <h2>${escapeHtml(board.title)}</h2>
-          <span class="board-meta">${notes.length} pinned notes</span>
+          <h2><a href="${boardUrl(board.board_id)}">${escapeHtml(board.title)}</a></h2>
+          <span class="board-meta">${notes.length} pinned ${notes.length === 1 ? "note" : "notes"}</span>
         </div>
         <div class="moderation-actions">
           <span class="status-pill">${escapeHtml(board.status || "opened")}</span>
-          <a class="small-action as-link" href="${boardUrl(board.board_id)}">Open board URL</a>
+          <button class="small-action browse-action" type="button" data-browse>Browse boards</button>
+          ${context.user ? '<button class="primary-button" type="button" data-pin>+ Pin note</button>' : ""}
         </div>
       </div>
       <div class="literal-board">
         ${LiteralBoard(notes, selectedNote?.note_id)}
-        ${MessageThread(selectedNote, messages, context.user, board, replyTarget)}
       </div>
+      ${MessageThread(selectedNote, messages, context.user, board, { showNote: true })}
     </section>
   `;
 }
 
 function renderContent(context) {
-  const { boards, board, notes, messages, tags, access, accessError, error } = pageData;
+  const { selectedBoardId, selectedNoteId, boards, board, notes, tags, access, accessError, error } = context.data;
   const selectedNote = notes.find((note) => Number(note.note_id) === Number(selectedNoteId)) || notes[0];
-  const replyTarget = messages.find((message) => Number(message.message_id) === Number(replyTargetId)) || null;
 
   return `
     <header class="topbar">
       <div class="title-group">
-        <h1>Public Board</h1>
-        <p>A real MySQL-backed board feed with sticky notes, anonymous posts, tags, and threads.</p>
+        <h1>Public boards</h1>
+        <p>Pick a board, read the notes, and join a conversation.</p>
       </div>
       <div class="tag-filters">
         ${tags.map((tag) => TagChip(tag)).join("")}
       </div>
     </header>
-    ${error ? ErrorMessage(error) : ""}
+    ${error ? `<div class="load-error" role="alert">
+      ${ErrorMessage(error === "Failed to fetch" ? "Couldn’t connect to Sabi-sabi. Check your connection and try again." : error)}
+      <button class="small-action" type="button" data-retry>Try again</button>
+    </div>` : ""}
     <div class="workspace">
-      ${renderBoardContent(context, selectedNote, replyTarget)}
+      ${renderBoardContent(context, selectedNote)}
       <aside>
         <section class="panel">
           <div class="panel-header">
-            <h2>Public boards</h2>
-            <p>Select a board to load its notes.</p>
+            <h2>Browse boards (${boards.length})</h2>
           </div>
-          <div class="board-list">
+          <div class="board-list" tabindex="-1">
             ${boards.map((item) => BoardCard(item, selectedBoardId)).join("") || `<div class="notice">No public boards yet.</div>`}
           </div>
         </section>
+        ${createNotePanel(context.user, board)}
         ${manageBoardPanel(context.user, board, tags)}
         ${AccessManager({ board, user: context.user, access, error: accessError })}
         ${createBoardPanel(context.user, tags)}
-        ${createNotePanel(context.user, board)}
         ${manageNotePanel(context.user, board, selectedNote)}
       </aside>
     </div>
@@ -248,15 +238,27 @@ function prepareNotePayload(form) {
 
 export const HomePage = {
   async render(context) {
-    await loadData(context);
+    context.data = await loadData(context);
     return renderContent(context);
   },
   afterRender(context, page) {
+    const { selectedBoardId, selectedNoteId, messages, board } = context.data;
+    const focusThread = () => page.querySelector(".board-thread")?.focus();
+    page.querySelector("[data-retry]")?.addEventListener("click", context.rerender);
+    page.querySelector("[data-pin]")?.addEventListener("click", () => {
+      page.querySelector('[data-note-form="create"] input[name="note_name"]').focus();
+    });
+    page.querySelector("[data-browse]")?.addEventListener("click", () => {
+      page.querySelector(".board-list").focus();
+    });
+    page.querySelector("[data-back-to-note]")?.addEventListener("click", () => {
+      page.querySelector(".sticky-note.is-selected")?.focus();
+    });
+    if (getQueryNoteId(context)) focusThread();
+
     page.querySelectorAll("[data-note-id]").forEach((button) => {
       button.addEventListener("click", () => {
-        selectedNoteId = button.dataset.noteId;
-        replyTargetId = null;
-        window.location.hash = `${boardUrl(selectedBoardId)}?note=${encodeURIComponent(selectedNoteId)}`;
+        openNote(selectedBoardId, button.dataset.noteId, focusThread);
       });
     });
 
@@ -272,8 +274,6 @@ export const HomePage = {
           await boardService.updateBoard(boardId, data);
         } else {
           const createdBoard = await boardService.createBoard(data);
-          selectedBoardId = createdBoard.board_id;
-          selectedNoteId = null;
           window.location.hash = boardUrl(createdBoard.board_id);
           return;
         }
@@ -289,9 +289,8 @@ export const HomePage = {
       }
 
       await boardService.deleteBoard(boardId);
-      selectedBoardId = null;
-      selectedNoteId = null;
-      window.location.hash = "#/";
+      if (context.path === "/") context.rerender();
+      else window.location.hash = "#/";
     });
 
     page.querySelectorAll("[data-note-form]").forEach((form) => {
@@ -301,17 +300,13 @@ export const HomePage = {
         const mode = event.currentTarget.dataset.noteForm;
 
         if (mode === "edit") {
-          const noteId = data.note_id;
-          delete data.note_id;
-          await noteService.updateNote(noteId, data);
-          selectedNoteId = noteId;
+          const { note_id, ...fields } = data;
+          await noteService.updateNote(note_id, fields);
+          openNote(selectedBoardId, note_id, context.rerender);
         } else {
           const note = await noteService.createNote(selectedBoardId, data);
-          selectedNoteId = note.note_id;
+          openNote(selectedBoardId, note.note_id, context.rerender);
         }
-
-        replyTargetId = null;
-        window.location.hash = `${boardUrl(selectedBoardId)}?note=${encodeURIComponent(selectedNoteId)}`;
       });
     });
 
@@ -321,69 +316,16 @@ export const HomePage = {
       }
 
       await noteService.deleteNote(event.currentTarget.dataset.deleteNoteId);
-      selectedNoteId = null;
-      replyTargetId = null;
       context.rerender();
     });
 
-    page.querySelectorAll("[data-reply-message-id]").forEach((button) => {
-      button.addEventListener("click", () => {
-        replyTargetId = button.dataset.replyMessageId;
-        context.rerender();
-      });
-    });
-
-    page.querySelector("[data-message-form='create']")?.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      const data = getFormData(event.currentTarget);
-      data.note_id = selectedNoteId;
-      data.anonymous = Boolean(event.currentTarget.elements.anonymous.checked);
-
-      if (!data.parent_message_id) {
-        delete data.parent_message_id;
-      }
-
-      await messageService.createMessage(data);
-      replyTargetId = null;
-      context.rerender();
-    });
-
-    page.querySelectorAll("[data-edit-message-id]").forEach((button) => {
-      button.addEventListener("click", () => {
-        page.querySelector(`[data-message-edit-form="${button.dataset.editMessageId}"]`)?.classList.remove("is-hidden");
-      });
-    });
-
-    page.querySelectorAll("[data-cancel-message-edit]").forEach((button) => {
-      button.addEventListener("click", () => {
-        page.querySelector(`[data-message-edit-form="${button.dataset.cancelMessageEdit}"]`)?.classList.add("is-hidden");
-      });
-    });
-
-    page.querySelectorAll("[data-message-edit-form]").forEach((form) => {
-      form.addEventListener("submit", async (event) => {
-        event.preventDefault();
-        await messageService.updateMessage(event.currentTarget.dataset.messageEditForm, getFormData(event.currentTarget));
-        context.rerender();
-      });
-    });
-
-    page.querySelectorAll("[data-delete-message-id]").forEach((button) => {
-      button.addEventListener("click", async () => {
-        if (!window.confirm("Remove this message?")) {
-          return;
-        }
-
-        await messageService.deleteMessage(button.dataset.deleteMessageId);
-        context.rerender();
-      });
-    });
+    bindThread(page, messages, selectedNoteId, context.rerender);
 
     page.querySelector("[data-access-grant-form]")?.addEventListener("submit", async (event) => {
       event.preventDefault();
       const data = getFormData(event.currentTarget);
       data.user_id = Number(data.user_id);
-      await accessService.grantAccess(pageData.board.board_id, data);
+      await accessService.grantAccess(board.board_id, data);
       context.rerender();
     });
 

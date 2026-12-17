@@ -9,8 +9,6 @@ export function LiteralBoard(notes, selectedNoteId) {
 
   return notes
     .map((note, index) => {
-      const x = `${8 + (index * 19) % 58}%`;
-      const y = `${10 + (index * 23) % 56}%`;
       const tilt = index % 2 === 0 ? "-2deg" : "1.6deg";
       const color = colors[index % colors.length];
 
@@ -19,11 +17,12 @@ export function LiteralBoard(notes, selectedNoteId) {
           class="sticky-note ${Number(selectedNoteId) === Number(note.note_id) ? "is-selected" : ""}"
           type="button"
           data-note-id="${note.note_id}"
-          style="--x: ${x}; --y: ${y}; --note-color: ${color}; --tilt: ${tilt};"
+          aria-pressed="${Number(selectedNoteId) === Number(note.note_id)}"
+          style="--note-color: ${color}; --tilt: ${tilt};"
         >
           <h3>${escapeHtml(note.note_name)}</h3>
           <p>${escapeHtml(note.note_content)}</p>
-          <span class="note-author">${escapeHtml(note.username)} - ${escapeHtml(note.status)}</span>
+          <span class="note-author">${escapeHtml(note.username)} · ${escapeHtml(note.status)}</span>
         </button>
       `;
     })

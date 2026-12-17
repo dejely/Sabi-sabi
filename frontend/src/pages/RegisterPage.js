@@ -13,7 +13,7 @@ export const RegisterPage = {
           <label>Password<input name="password" type="password" required minlength="8" /></label>
           <button class="primary-button" type="submit">Register</button>
           <a href="#/login">Already have an account?</a>
-          <div data-form-message></div>
+          <div data-form-message role="alert"></div>
         </form>
       </section>
     `;
@@ -26,9 +26,9 @@ export const RegisterPage = {
       try {
         await register(getFormData(event.currentTarget));
         window.location.hash = "#/";
-        context.rerender();
       } catch (error) {
-        message.innerHTML = `<div class="notice is-error">${error.message}</div>`;
+        message.className = "notice is-error";
+        message.textContent = error.message;
       }
     });
   },

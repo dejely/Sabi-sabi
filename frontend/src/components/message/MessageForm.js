@@ -1,20 +1,18 @@
-import { escapeHtml } from "../../utils/html.js";
-
-export function MessageForm({ parentMessage = null, content = "", mode = "create" } = {}) {
-  const isEdit = mode === "edit";
-  const replyHint = parentMessage ? `Replying to ${parentMessage.username}` : "Reply to this note";
-
+export function MessageForm() {
   return `
-    <form class="thread-reply" data-message-form="${isEdit ? "edit" : "create"}">
-      ${isEdit ? "" : `<input type="hidden" name="parent_message_id" value="${escapeHtml(parentMessage?.message_id || "")}" />`}
-      ${isEdit ? `<input type="hidden" name="message_id" value="" />` : ""}
-      <label class="sr-only" for="messageContent">${isEdit ? "Edit message" : "Reply"}</label>
-      <textarea id="messageContent" name="content" required placeholder="${escapeHtml(replyHint)}">${escapeHtml(content)}</textarea>
+    <form class="thread-reply" data-message-form="create">
+      <input type="hidden" name="parent_message_id" />
+      <div class="reply-context">
+        <span role="status" data-reply-hint></span>
+        <button class="small-action" type="button" data-cancel-reply hidden>Cancel reply</button>
+      </div>
+      <label class="sr-only" for="messageContent">Reply</label>
+      <textarea id="messageContent" name="content" required placeholder="Reply to this note"></textarea>
       <label class="toggle-row">
         <span>Anonymous</span>
         <input name="anonymous" type="checkbox" />
       </label>
-      <button class="primary-button" type="submit">${isEdit ? "Save message" : parentMessage ? "Post reply" : "Reply"}</button>
+      <button class="primary-button" type="submit">Reply</button>
     </form>
   `;
 }

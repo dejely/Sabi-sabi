@@ -22,6 +22,7 @@ const routes = [
 ];
 
 let root;
+let renderId = 0;
 
 function getPath() {
   return window.location.hash.replace(/^#/, "") || "/";
@@ -39,22 +40,30 @@ function getRouteLocation() {
 }
 
 export async function renderRoute() {
+  const id = ++renderId;
+  const previousPath = root.dataset.path;
   const routeLocation = getRouteLocation();
   const user = getCurrentUser();
   const route = routes.find((candidate) => candidate.match(routeLocation.path)) || routes[0];
   const context = { ...routeLocation, user, rerender: renderRoute };
   const content = await route.page.render(context);
+  if (id !== renderId) return;
+  root.dataset.path = context.path;
+  if (previousPath !== context.path) window.scrollTo(0, 0);
 
   root.innerHTML = `
     <div class="app-shell">
-      ${Navbar(user)}
+      ${Navbar(user, context.path)}
       <main class="main-view" id="page">${content}</main>
     </div>
   `;
 
   root.querySelector("[data-action='logout']")?.addEventListener("click", () => {
     logout();
-    window.location.hash = "#/";
+    if (window.location.hash !== "#/") {
+      window.location.hash = "#/";
+      return;
+    }
     renderRoute();
   });
 
